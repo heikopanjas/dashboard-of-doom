@@ -4,6 +4,14 @@ This file is the append-only log of project decisions and notable changes, maint
 
 <!-- {changelog} -->
 
+### 2026-10-27 (v7.2.0, notarization profile panjas-notarize, 12:52)
+
+- `macos/build.sh --notarize` defaults to the `Panjas-Notarize` keychain profile instead of `DashboardOfDoom-Notarize`; `NOTARIZE_PROFILE` still overrides it
+- readme and agents instructions name the new profile
+- rationale: the user asked to switch the notarization profile
+- validation: `bash -n`, shellcheck and the 6 macos build script tests pass
+- version: no bump, build tooling only
+
 ### 2026-10-26 (v7.2.0, version for release, 22:16)
 
 - marketing version is 7.2.0 for both apps in `project.yml`

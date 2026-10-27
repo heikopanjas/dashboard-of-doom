@@ -1,6 +1,6 @@
 # Agent Instructions for Dashboard of Doom (macOS and iOS)
 
-*Last updated: October 26, 2026, 22:16 CET (version 7.2.0 for release)*
+*Last updated: October 27, 2026, 12:52 CET (version 7.2.0, notarization profile)*
 
 ## Project Overview
 
@@ -251,7 +251,7 @@ Controllers → Services → Transformers → Presenters → Views
 - For archives, override Xcode build-location preferences instead of passing `SYMROOT` or `OBJROOT`; Xcode must derive its own archive subdirectories or finalization fails with a missing `BuildProductsPath`.
 - `./macos/build.sh --clean` only removes root `.build/`, `Build/`, and legacy `build/` outputs, including archives and exports; combine with `--release` or `--notarize` to clean before building
 - `./macos/build.sh --notarize` archives Release, exports with `macos/exportOptions.plist`, submits to Apple, staples an accepted result, validates, and creates a distribution ZIP
-- Notarization uses the `DashboardOfDoom-Notarize` Keychain profile, overridable with `NOTARIZE_PROFILE`
+- Notarization uses the `Panjas-Notarize` Keychain profile, overridable with `NOTARIZE_PROFILE`
 - For unsigned compilation checks, use the manual `xcodebuild` command in README.md with `CODE_SIGNING_ALLOWED=NO`
 - Validate script changes with `bash -n macos/build.sh`, `shellcheck macos/build.sh`, and `python3 -m unittest discover -s macos/BuildTests -v` and `python3 -m unittest discover -s ios/BuildTests -v`; the Python tests mock builds and notarization
 - Keep the existing signing configuration, app identity, and WeatherKit entitlement unless explicitly changing them; configure signing in the spec, including SDK-specific overrides

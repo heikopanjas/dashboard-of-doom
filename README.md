@@ -381,10 +381,10 @@ and build folders inside `Packages/`. The script fixes output paths explicitly
 so machine-specific Xcode preferences do not redirect its artifacts.
 
 Notarization uses `macos/exportOptions.plist` for Developer ID export and the existing
-Keychain credential profile `DashboardOfDoom-Notarize`. Set up credentials once:
+Keychain credential profile `Panjas-Notarize`. Set up credentials once:
 
 ```bash
-xcrun notarytool store-credentials DashboardOfDoom-Notarize
+xcrun notarytool store-credentials Panjas-Notarize
 ```
 
 To use another stored profile:

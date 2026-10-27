@@ -10,7 +10,7 @@ BUILD_DIR="${REPO_DIR}/.build"
 ARCHIVE_PATH="${BUILD_DIR}/${APP_NAME}.xcarchive"
 EXPORT_PATH="${BUILD_DIR}/export"
 EXPORT_PLIST="${SCRIPT_DIR}/exportOptions.plist"
-NOTARIZE_PROFILE="${NOTARIZE_PROFILE:-DashboardOfDoom-Notarize}"
+NOTARIZE_PROFILE="${NOTARIZE_PROFILE:-Panjas-Notarize}"
 ZIP_PATH="${BUILD_DIR}/${APP_NAME}.zip"
 RESULT_PATH="${BUILD_DIR}/notarization-result.plist"
 
@@ -40,7 +40,7 @@ Examples:
     ./macos/build.sh --clean --notarize     # Clean, then archive and notarize
 
 Outputs: .build/Products/Debug or Release, .build/export, and .build/*.zip
-Notarization credentials: Keychain profile DashboardOfDoom-Notarize
+Notarization credentials: Keychain profile Panjas-Notarize
 Override the profile with the NOTARIZE_PROFILE environment variable.
 HELP
 }
