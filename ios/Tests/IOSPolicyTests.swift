@@ -28,9 +28,7 @@ struct IOSPolicyTests {
     }
 
     @Test func backgroundRefreshIsOnlyWantedWhileNotificationsAreOn() throws {
-        let suite = "IOSPolicyTests.background.\(UUID())"
-        let defaults = try #require(UserDefaults(suiteName: suite))
-        defer { defaults.removePersistentDomain(forName: suite) }
+        let defaults = try TemporaryUserDefaults.make()
         #expect(BackgroundRefresh.shouldSchedule(defaults: defaults) == false)
         defaults.set(true, forKey: WarningPreferences.enabledKey)
         #expect(BackgroundRefresh.shouldSchedule(defaults: defaults) == true)
@@ -46,9 +44,7 @@ struct IOSPolicyTests {
     }
 
     @Test func accentSelectionSurvivesRelaunch() throws {
-        let suite = "IOSPolicyTests.accent.\(UUID())"
-        let defaults = try #require(UserDefaults(suiteName: suite))
-        defer { defaults.removePersistentDomain(forName: suite) }
+        let defaults = try TemporaryUserDefaults.make()
         let original = ColorPresenter(defaults: defaults)
         original.selectAccent("blue")
         let relaunched = ColorPresenter(defaults: defaults)
@@ -57,9 +53,7 @@ struct IOSPolicyTests {
     }
 
     @Test func lightModeUsesSystemTintAndKeepsSelection() throws {
-        let suite = "IOSPolicyTests.accent.\(UUID())"
-        let defaults = try #require(UserDefaults(suiteName: suite))
-        defer { defaults.removePersistentDomain(forName: suite) }
+        let defaults = try TemporaryUserDefaults.make()
         let presenter = ColorPresenter(defaults: defaults)
         presenter.selectAccent("orange")
         #expect(presenter.tint(for: .light) == nil)
@@ -69,9 +63,7 @@ struct IOSPolicyTests {
     }
 
     @Test func unknownAccentIsIgnoredAndNeverPersisted() throws {
-        let suite = "IOSPolicyTests.accent.\(UUID())"
-        let defaults = try #require(UserDefaults(suiteName: suite))
-        defer { defaults.removePersistentDomain(forName: suite) }
+        let defaults = try TemporaryUserDefaults.make()
         let presenter = ColorPresenter(defaults: defaults)
         #expect(presenter.selectedAccent == ColorPresenter.defaultAccent)
         #expect(defaults.string(forKey: ColorPresenter.storageKey) == nil)
@@ -84,9 +76,7 @@ struct IOSPolicyTests {
         ("purple", "blue"), ("indigo", "blue"), ("red", "orange"), ("mint", "cyan"), ("black", "cyan")
     ])
     func retiredAccentMigratesOnLaunch(stored: String, expected: String) throws {
-        let suite = "IOSPolicyTests.accent.\(UUID())"
-        let defaults = try #require(UserDefaults(suiteName: suite))
-        defer { defaults.removePersistentDomain(forName: suite) }
+        let defaults = try TemporaryUserDefaults.make()
         defaults.set(stored, forKey: ColorPresenter.storageKey)
         let presenter = ColorPresenter(defaults: defaults)
         #expect(presenter.selectedAccent.id == expected)
@@ -98,9 +88,7 @@ struct IOSPolicyTests {
     }
 
     @Test func eachSourceHasOneSwitchUnderItsHistoricalKey() throws {
-        let suite = "IOSPolicyTests.\(UUID())"
-        let defaults = try #require(UserDefaults(suiteName: suite))
-        defer { defaults.removePersistentDomain(forName: suite) }
+        let defaults = try TemporaryUserDefaults.make()
         #expect(SourcePreferences.waterKey == "showWater")
         #expect(SourcePreferences.pollsEnableKey == "enableElectionPolls")
         #expect(SourcePreferences.pollsEnabledByDefault == false)

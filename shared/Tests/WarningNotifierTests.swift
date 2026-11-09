@@ -6,7 +6,6 @@ import Testing
 @MainActor
 @Suite struct WarningNotifierTests {
     @MainActor private final class Fixture {
-        let suite = "WarningNotifierTests.\(UUID())"
         let defaults: UserDefaults
         var now = Date(timeIntervalSince1970: 1_790_000_000)
         var measured = true
@@ -15,17 +14,12 @@ import Testing
         // swift-format-ignore: NeverUseImplicitlyUnwrappedOptionals
         var notifier: WarningNotifier!
 
-        init(enabled: Bool = true) {
-            self.defaults = UserDefaults(suiteName: self.suite) ?? .standard
-            self.defaults.removePersistentDomain(forName: self.suite)
+        init(enabled: Bool = true) throws {
+            self.defaults = try TemporaryUserDefaults.make()
             self.defaults.set(enabled, forKey: WarningPreferences.enabledKey)
             self.notifier = WarningNotifier(
                 defaults: self.defaults, now: { [unowned self] in self.now }, isLocationMeasured: { [unowned self] in self.measured },
                 post: { [unowned self] in self.posted.append($0) })
-        }
-
-        deinit {
-            UserDefaults().removePersistentDomain(forName: self.suite)
         }
 
         func advance(hours: Double) {
@@ -47,29 +41,29 @@ import Testing
         return ProcessReading(sensor: sensor, measurements: sensor.measurements, current: [.radiation(.total): value])
     }
 
-    @Test func nothingIsSentWhileTheMasterSwitchIsOff() {
-        let fixture = Fixture(enabled: false)
+    @Test func nothingIsSentWhileTheMasterSwitchIsOff() throws {
+        let fixture = try Fixture(enabled: false)
         fixture.notifier.check(readings: [self.radiation(5)])
         #expect(fixture.posted.isEmpty)
         #expect(fixture.notifier.load().isEmpty)
     }
 
-    @Test func nothingIsSentForTheFallbackLocation() {
-        let fixture = Fixture()
+    @Test func nothingIsSentForTheFallbackLocation() throws {
+        let fixture = try Fixture()
         fixture.measured = false
         fixture.notifier.check(readings: [self.radiation(5)])
         #expect(fixture.posted.isEmpty)
     }
 
-    @Test func nothingIsSentForASwitchedOffFamily() {
-        let fixture = Fixture()
+    @Test func nothingIsSentForASwitchedOffFamily() throws {
+        let fixture = try Fixture()
         fixture.defaults.set(false, forKey: WarningPreferences.familyKey(.radiation))
         fixture.notifier.check(readings: [self.radiation(5)])
         #expect(fixture.posted.isEmpty)
     }
 
-    @Test func readingsEndToEnd() {
-        let fixture = Fixture()
+    @Test func readingsEndToEnd() throws {
+        let fixture = try Fixture()
         fixture.notifier.check(readings: [self.radiation(0.1)])
         #expect(fixture.posted.isEmpty)
         fixture.notifier.check(readings: [self.radiation(0.7)])
@@ -78,8 +72,8 @@ import Testing
         #expect(fixture.posted.first?.family == .radiation)
     }
 
-    @Test func onlyEscalationNotifies() {
-        let fixture = Fixture()
+    @Test func onlyEscalationNotifies() throws {
+        let fixture = try Fixture()
         fixture.notifier.process([self.assessment(.warning)])
         fixture.notifier.process([self.assessment(.warning)])
         #expect(fixture.posted.map { $0.level } == [.warning])
@@ -90,14 +84,14 @@ import Testing
         #expect(fixture.posted.count == 2)
     }
 
-    @Test func straightToCriticalIsOneNotice() {
-        let fixture = Fixture()
+    @Test func straightToCriticalIsOneNotice() throws {
+        let fixture = try Fixture()
         fixture.notifier.process([self.assessment(.critical)])
         #expect(fixture.posted.map { $0.level } == [.critical])
     }
 
-    @Test func backToNormalReArmsButTheSameLevelWaitsSixHours() {
-        let fixture = Fixture()
+    @Test func backToNormalReArmsButTheSameLevelWaitsSixHours() throws {
+        let fixture = try Fixture()
         fixture.notifier.process([self.assessment(.warning)])
         fixture.advance(hours: 1)
         fixture.notifier.process([self.assessment(.normal)])
@@ -110,8 +104,8 @@ import Testing
         #expect(fixture.posted.count == 2)
     }
 
-    @Test func easingToWarningLetsCriticalNotifyAgainAfterSixHours() {
-        let fixture = Fixture()
+    @Test func easingToWarningLetsCriticalNotifyAgainAfterSixHours() throws {
+        let fixture = try Fixture()
         fixture.notifier.process([self.assessment(.critical)])
         fixture.notifier.process([self.assessment(.warning)])
         fixture.notifier.process([self.assessment(.critical)])
@@ -122,14 +116,14 @@ import Testing
         #expect(fixture.posted.map { $0.level } == [.critical, .critical])
     }
 
-    @Test func eachSensorHasItsOwnKey() {
-        let fixture = Fixture()
+    @Test func eachSensorHasItsOwnKey() throws {
+        let fixture = try Fixture()
         fixture.notifier.process([self.assessment(.warning, key: "radiation.total.a"), self.assessment(.warning, key: "radiation.total.b")])
         #expect(fixture.posted.map { $0.identifier } == ["radiation.total.a", "radiation.total.b"])
     }
 
-    @Test func aForecastFrostDoesNotNotifyAgainWhenItArrives() {
-        let fixture = Fixture()
+    @Test func aForecastFrostDoesNotNotifyAgainWhenItArrives() throws {
+        let fixture = try Fixture()
         let frost = { (level: WarningLevel, input: String) in
             self.assessment(level, key: "weather.frost", input: input, family: .weather)
         }
@@ -148,8 +142,8 @@ import Testing
         #expect(fixture.posted.map { $0.level } == [.warning, .critical])
     }
 
-    @Test func theStateSurvivesANewNotifier() {
-        let fixture = Fixture()
+    @Test func theStateSurvivesANewNotifier() throws {
+        let fixture = try Fixture()
         fixture.notifier.process([self.assessment(.warning)])
         let relaunched = WarningNotifier(
             defaults: fixture.defaults, now: { fixture.now }, isLocationMeasured: { true }, post: { fixture.posted.append($0) })
@@ -157,8 +151,8 @@ import Testing
         #expect(fixture.posted.count == 1)
     }
 
-    @Test func keysNotSeenForAWeekAreForgotten() {
-        let fixture = Fixture()
+    @Test func keysNotSeenForAWeekAreForgotten() throws {
+        let fixture = try Fixture()
         fixture.notifier.process([self.assessment(.warning, key: "hazard.old", family: .hazards)])
         fixture.advance(hours: 24 * 8)
         fixture.notifier.process([self.assessment(.normal)])

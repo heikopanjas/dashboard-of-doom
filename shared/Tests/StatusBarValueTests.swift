@@ -3,25 +3,18 @@ import Foundation
 import Testing
 
 @Suite struct StatusBarValueTests {
-    private func defaults() -> UserDefaults {
-        let suite = "StatusBarValueTests.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suite) ?? UserDefaults.standard
-        defaults.removePersistentDomain(forName: suite)
-        return defaults
-    }
-
     @Test func theKeyIsThePersistedName() {
         #expect(StatusBarPreferences.valuesKey == "statusBar.values")
     }
 
-    @Test func nothingTickedShowsTheTemperature() {
-        let defaults = self.defaults()
+    @Test func nothingTickedShowsTheTemperature() throws {
+        let defaults = try TemporaryUserDefaults.make()
         #expect(StatusBarPreferences.selection(defaults: defaults).isEmpty)
         #expect(StatusBarPreferences.displayed(defaults: defaults) == [.temperature])
     }
 
-    @Test func atMostTwoInTheOrderTheyWereTicked() {
-        let defaults = self.defaults()
+    @Test func atMostTwoInTheOrderTheyWereTicked() throws {
+        let defaults = try TemporaryUserDefaults.make()
         StatusBarPreferences.toggle(.pm10, defaults: defaults)
         StatusBarPreferences.toggle(.temperature, defaults: defaults)
         StatusBarPreferences.toggle(.radiation, defaults: defaults)
@@ -34,8 +27,8 @@ import Testing
         #expect(StatusBarPreferences.canSelect(.radiation, defaults: defaults) == true)
     }
 
-    @Test func aValueWhoseSourceIsOffIsLeftOut() {
-        let defaults = self.defaults()
+    @Test func aValueWhoseSourceIsOffIsLeftOut() throws {
+        let defaults = try TemporaryUserDefaults.make()
         StatusBarPreferences.setSelection([.pm10, .waterLevel], defaults: defaults)
         defaults.set(false, forKey: SourcePreferences.particlesKey)
         #expect(StatusBarPreferences.displayed(defaults: defaults) == [.waterLevel])
@@ -45,14 +38,14 @@ import Testing
         #expect(StatusBarPreferences.selection(defaults: defaults) == [.pm10, .waterLevel])
     }
 
-    @Test func unknownAndRepeatedStoredValuesAreSkipped() {
-        let defaults = self.defaults()
+    @Test func unknownAndRepeatedStoredValuesAreSkipped() throws {
+        let defaults = try TemporaryUserDefaults.make()
         defaults.set(["futureValue", "pm25", "pm25", "brent", "wti"], forKey: StatusBarPreferences.valuesKey)
         #expect(StatusBarPreferences.selection(defaults: defaults) == [.pm25, .brent])
     }
 
-    @Test func retiredWTISelectionsDoNotHideTheRemainingValues() {
-        let defaults = self.defaults()
+    @Test func retiredWTISelectionsDoNotHideTheRemainingValues() throws {
+        let defaults = try TemporaryUserDefaults.make()
         defaults.set(["wti", "brent", "lng"], forKey: StatusBarPreferences.valuesKey)
         #expect(StatusBarPreferences.selection(defaults: defaults) == [.brent, .lng])
         #expect(StatusBarValue.values(of: .energy) == [.brentSpot, .brent, .ttf, .lng])

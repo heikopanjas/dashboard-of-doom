@@ -17,7 +17,6 @@ struct HazardPresenterTests {
 
     /// Fetch calls suspend until the test resumes them, so ordering is under test control.
     @MainActor private final class Fixture {
-        let suite = "HazardPresenterTests.\(UUID())"
         let defaults: UserDefaults
         var registrations: [TimeInterval] = []
         var removals = 0
@@ -29,7 +28,7 @@ struct HazardPresenterTests {
         var presenter: HazardPresenter!
 
         init(enabled: Bool? = nil) throws {
-            self.defaults = try #require(UserDefaults(suiteName: self.suite))
+            self.defaults = try TemporaryUserDefaults.make()
             self.now = Date(timeIntervalSince1970: 1_800_000_000)
             if let enabled { self.defaults.set(enabled, forKey: "showHazards") }
             self.presenter = HazardPresenter(
@@ -43,10 +42,6 @@ struct HazardPresenterTests {
                     return try result.get()
                 },
                 now: { [weak self] in self?.now ?? Date.now })
-        }
-
-        deinit {
-            self.defaults.removePersistentDomain(forName: self.suite)
         }
 
         func refresh(at location: Location = HazardPresenterTests.hkw) -> Task<Void, Never> {

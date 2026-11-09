@@ -4,6 +4,16 @@ This file is the append-only log of project decisions and notable changes, maint
 
 <!-- {changelog} -->
 
+### 2026-11-09 (v7.2.0, test defaults outside preferences, 22:52)
+
+- every test `UserDefaults` suite comes from the new `TemporaryUserDefaults.make()` in `shared/Tests`: a suite named by an absolute path is a plist at that path, so all of them live in one temporary directory that the first use in a run clears
+- the macos-hosted `PointOfInterestTests` left a plist in `~/Library/Preferences` for every suite (conditional subscription, source preferences, warning, poi, status bar, home map and hazard presenter tests); thousands had piled up. `removePersistentDomain` left an empty file and `cfprefsd` writes a deleted one back, so the cleanup calls are gone
+- the `?? .standard` fallbacks are gone, so a test that cannot get a suite fails instead of writing the runner's own defaults
+- the two ios test files use the helper too, since `iOSTests` compiles `shared/Tests`; their simulator plists never reached the mac's preferences
+- rationale: the user found the leaked plists; the path-named domain was verified in another project first
+- validation: 245 pointofinteresttests and 296 iostests pass, the package tests (debug and release) and both build script suites pass, strict lint passes; no test plist appeared in `~/Library/Preferences` during the run
+- version: no bump, tests only
+
 ### 2026-10-27 (v7.2.0, notarization profile panjas-notarize, 12:52)
 
 - `macos/build.sh --notarize` defaults to the `Panjas-Notarize` keychain profile instead of `DashboardOfDoom-Notarize`; `NOTARIZE_PROFILE` still overrides it

@@ -14,13 +14,6 @@ import Testing
         return [ProcessSensor(name: "Sensor", location: Self.gauge, measurements: [:], timestamp: .now)]
     }
 
-    private func defaults() -> (UserDefaults, String) {
-        let suite = "HomeMapRegionTests.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suite) ?? .standard
-        defaults.removePersistentDomain(forName: suite)
-        return (defaults, suite)
-    }
-
     private func check(_ presenter: ProcessPresenter & ProcessRefreshable, defaults: UserDefaults, key: String) async {
         // Never touched: on, so the sensor joins the camera.
         await presenter.refreshData(location: Self.gauge)
@@ -33,23 +26,20 @@ import Testing
         MapPresenter.shared.updateRegion(remove: presenter.id)
     }
 
-    @Test func anUntouchedLevelSwitchKeepsTheGaugeInTheCamera() async {
-        let (defaults, suite) = self.defaults()
-        defer { defaults.removePersistentDomain(forName: suite) }
+    @Test func anUntouchedLevelSwitchKeepsTheGaugeInTheCamera() async throws {
+        let defaults = try TemporaryUserDefaults.make()
         let presenter = LevelPresenter(defaults: defaults, register: { _, _ in }, remove: { _ in }, fetch: { _ in self.sensors() })
         await self.check(presenter, defaults: defaults, key: SourcePreferences.waterKey)
     }
 
-    @Test func anUntouchedRadiationSwitchKeepsTheStationInTheCamera() async {
-        let (defaults, suite) = self.defaults()
-        defer { defaults.removePersistentDomain(forName: suite) }
+    @Test func anUntouchedRadiationSwitchKeepsTheStationInTheCamera() async throws {
+        let defaults = try TemporaryUserDefaults.make()
         let presenter = RadiationPresenter(defaults: defaults, register: { _, _ in }, remove: { _ in }, fetch: { _ in self.sensors() })
         await self.check(presenter, defaults: defaults, key: "showRadiation")
     }
 
-    @Test func anUntouchedParticleSwitchKeepsTheStationInTheCamera() async {
-        let (defaults, suite) = self.defaults()
-        defer { defaults.removePersistentDomain(forName: suite) }
+    @Test func anUntouchedParticleSwitchKeepsTheStationInTheCamera() async throws {
+        let defaults = try TemporaryUserDefaults.make()
         let presenter = ParticlePresenter(defaults: defaults, register: { _, _ in }, remove: { _ in }, fetch: { _ in self.sensors() })
         await self.check(presenter, defaults: defaults, key: "showParticles")
     }

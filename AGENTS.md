@@ -1,6 +1,6 @@
 # Agent Instructions for Dashboard of Doom (macOS and iOS)
 
-*Last updated: October 27, 2026, 12:52 CET (version 7.2.0, notarization profile)*
+*Last updated: November 9, 2026, 22:52 CET (version 7.2.0, test defaults outside preferences)*
 
 ## Project Overview
 
@@ -184,6 +184,7 @@ Controllers → Services → Transformers → Presenters → Views
 - Mock external API dependencies
 - Validate data processing and quality assessment logic
 - Test measurement calculations and unit conversions
+- Tests get a `UserDefaults` only from `TemporaryUserDefaults.make()` (`shared/Tests`, compiled into `PointOfInterestTests` and `iOSTests`), never from `UserDefaults(suiteName:)` with a plain name and never `.standard`. A plain suite name becomes a plist in `~/Library/Preferences` that cannot be cleaned up: `removePersistentDomain` leaves an empty file, and `cfprefsd` writes a deleted one back. The helper names each suite by an absolute path in one temporary directory, which the first use in a test run clears, so tests need no cleanup of their own
 
 ### Integration Testing
 - Validate API communication and response parsing
