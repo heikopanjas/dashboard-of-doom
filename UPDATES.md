@@ -4,6 +4,14 @@ This file is the append-only log of project decisions and notable changes, maint
 
 <!-- {changelog} -->
 
+### 2026-12-13 (v7.2.0, swift-format line length 187, 14:42)
+
+- `.swift-format` allows 187 characters per line instead of 147; the rest of the file is only reindented, with no rule changes
+- five declarations and conditions that now fit on one line were reformatted, which only moves their opening brace back onto the line
+- rationale: the user chose the longer line length
+- validation: strict lint passes over all tracked swift files (5 errors before the reformat), the unsigned macos debug build succeeds
+- version: no bump, formatting only
+
 ### 2026-12-13 (v7.2.0, notarization credentials in readme, 14:21)
 
 - the readme sets up the `Panjas-Notarize` profile with `store-credentials --key --key-id --issuer`, the app store connect api key, and says not to use an apple id with an app-specific password
