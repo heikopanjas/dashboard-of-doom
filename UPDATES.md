@@ -4,6 +4,12 @@ This file is the append-only log of project decisions and notable changes, maint
 
 <!-- {changelog} -->
 
+### 2026-12-13 (v7.2.0, notarization credentials in readme, 14:21)
+
+- the readme sets up the `Panjas-Notarize` profile with `store-credentials --key --key-id --issuer`, the app store connect api key, and says not to use an apple id with an app-specific password
+- rationale: the profile already holds the api key (team key, the same one ci uses), confirmed with `notarytool history --verbose`; the bare `store-credentials` command in the readme also offered the apple id route
+- version: no bump, documentation only
+
 ### 2026-11-09 (v7.2.0, test defaults outside preferences, 22:52)
 
 - every test `UserDefaults` suite comes from the new `TemporaryUserDefaults.make()` in `shared/Tests`: a suite named by an absolute path is a plist at that path, so all of them live in one temporary directory that the first use in a run clears

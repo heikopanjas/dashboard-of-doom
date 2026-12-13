@@ -1,6 +1,6 @@
 # Agent Instructions for Dashboard of Doom (macOS and iOS)
 
-*Last updated: November 9, 2026, 22:52 CET (version 7.2.0, test defaults outside preferences)*
+*Last updated: December 13, 2026, 14:21 CET (version 7.2.0, notarization credentials in readme)*
 
 ## Project Overview
 
