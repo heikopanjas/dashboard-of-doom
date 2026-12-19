@@ -50,6 +50,20 @@ enum WarningPreferences {
         }
     }
 
+    /// What the settings say in red when the critical limit is on the wrong side of the warning limit.
+    static let outOfOrderExplanation = "The critical limit is on the wrong side of the warning limit, so the warning limit counts for both."
+
+    /// Whether the critical limit as entered is on the wrong side of the warning limit, where `limits(for:defaults:)` makes the warning
+    /// limit count for both.
+    static func isOutOfOrder(warning: Double, critical: Double, direction: WarningDirection) -> Bool {
+        switch direction {
+            case .above:
+                return critical < warning
+            case .below:
+                return critical > warning
+        }
+    }
+
     static let hazardWarningDefault = Hazard.Severity.moderate
     static let hazardCriticalDefault = Hazard.Severity.severe
 

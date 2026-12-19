@@ -2,13 +2,6 @@ import Foundation
 import Testing
 
 @Suite struct WarningPreferencesTests {
-    private func defaults() -> UserDefaults {
-        let suite = "WarningPreferencesTests.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suite) ?? UserDefaults.standard
-        defaults.removePersistentDomain(forName: suite)
-        return defaults
-    }
-
     private func rule(_ id: String) throws -> WarningRule {
         return try #require(WarningRule.catalogue.first { $0.id == id })
     }
@@ -40,8 +33,8 @@ import Testing
         }
     }
 
-    @Test func theMasterSwitchStartsOffAndEachFamilyHasItsOwnDefault() {
-        let defaults = self.defaults()
+    @Test func theMasterSwitchStartsOffAndEachFamilyHasItsOwnDefault() throws {
+        let defaults = try TemporaryUserDefaults.make()
         #expect(WarningPreferences.isEnabled(defaults: defaults) == false)
         #expect(WarningPreferences.isEnabled(.weather, defaults: defaults) == true)
         #expect(WarningPreferences.isEnabled(.level, defaults: defaults) == true)
@@ -55,12 +48,13 @@ import Testing
 
     @Test func unsetLimitsAreTheDefaults() throws {
         let rule = try self.rule("particle.pm10")
-        #expect(WarningPreferences.limits(for: rule, defaults: self.defaults()) == WarningLimits(warning: 50, critical: 100))
+        let defaults = try TemporaryUserDefaults.make()
+        #expect(WarningPreferences.limits(for: rule, defaults: defaults) == WarningLimits(warning: 50, critical: 100))
     }
 
     @Test func launchArgumentStringsReachTheLimitsAndTheSwitches() throws {
         // Launch arguments arrive as strings, which double(forKey:) and bool(forKey:) parse.
-        let defaults = self.defaults()
+        let defaults = try TemporaryUserDefaults.make()
         let rule = try self.rule("radiation.total")
         defaults.set("0.01", forKey: WarningPreferences.warningKey(rule))
         defaults.set("YES", forKey: WarningPreferences.enabledKey)
@@ -71,7 +65,7 @@ import Testing
     }
 
     @Test func aCriticalValueOnTheWrongSideActsAsTheWarningValue() throws {
-        let defaults = self.defaults()
+        let defaults = try TemporaryUserDefaults.make()
         let heat = try self.rule("weather.heat")
         defaults.set(40.0, forKey: WarningPreferences.warningKey(heat))
         defaults.set(35.0, forKey: WarningPreferences.criticalKey(heat))
@@ -83,15 +77,15 @@ import Testing
     }
 
     @Test func limitsAreClampedToTheirRange() throws {
-        let defaults = self.defaults()
+        let defaults = try TemporaryUserDefaults.make()
         let rule = try self.rule("particle.o3")
         defaults.set(-10.0, forKey: WarningPreferences.warningKey(rule))
         defaults.set(99_999.0, forKey: WarningPreferences.criticalKey(rule))
         #expect(WarningPreferences.limits(for: rule, defaults: defaults) == WarningLimits(warning: 0, critical: 2000))
     }
 
-    @Test func hazardSeveritiesDefaultAndOrder() {
-        let defaults = self.defaults()
+    @Test func hazardSeveritiesDefaultAndOrder() throws {
+        let defaults = try TemporaryUserDefaults.make()
         #expect(WarningPreferences.hazardLimits(defaults: defaults) == (.moderate, .severe))
         defaults.set(Hazard.Severity.extreme.rawValue, forKey: WarningPreferences.hazardWarningKey)
         defaults.set(Hazard.Severity.minor.rawValue, forKey: WarningPreferences.hazardCriticalKey)
@@ -99,5 +93,30 @@ import Testing
         // Unknown is no bar to set.
         defaults.set(Hazard.Severity.unknown.rawValue, forKey: WarningPreferences.hazardWarningKey)
         #expect(WarningPreferences.hazardLimits(defaults: defaults).warning == .moderate)
+    }
+
+    @Test func aCriticalLimitOnTheWrongSideIsFlaggedAsTheLimitsOrderIt() throws {
+        #expect(WarningPreferences.isOutOfOrder(warning: 32, critical: 30, direction: .above) == true)
+        #expect(WarningPreferences.isOutOfOrder(warning: 32, critical: 38, direction: .above) == false)
+        #expect(WarningPreferences.isOutOfOrder(warning: 32, critical: 32, direction: .above) == false)
+        #expect(WarningPreferences.isOutOfOrder(warning: 0, critical: 5, direction: .below) == true)
+        #expect(WarningPreferences.isOutOfOrder(warning: 0, critical: -10, direction: .below) == false)
+        // Flagged exactly where `limits` makes the warning limit count for both.
+        let defaults = try TemporaryUserDefaults.make()
+        let frost = try self.rule("weather.frost")
+        defaults.set(5.0, forKey: WarningPreferences.criticalKey(frost))
+        #expect(WarningPreferences.limits(for: frost, defaults: defaults) == WarningLimits(warning: 0, critical: 0))
+    }
+
+    @Test func everyFamilySaysWhatItWatches() {
+        for family in WarningFamily.allCases {
+            #expect(family.explanation.isEmpty == false)
+            #expect(family.explanation.hasSuffix(".") == true)
+        }
+        // Weather always updates, so it names no switch; every other family does.
+        #expect(WarningFamily.weather.explanation.contains("Needs") == false)
+        for family in WarningFamily.allCases where family != .weather {
+            #expect(family.explanation.contains("Needs") == true)
+        }
     }
 }

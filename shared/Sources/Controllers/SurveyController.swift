@@ -510,8 +510,7 @@ class SurveyController: ProcessController {
         return aggregatedMeasurements
     }
 
-    private func aggregateMeasurement(timestamp: Date, measurements: [ProcessValue<Dimension>], quality: ProcessQuality) -> ProcessValue<Dimension>
-    {
+    private func aggregateMeasurement(timestamp: Date, measurements: [ProcessValue<Dimension>], quality: ProcessQuality) -> ProcessValue<Dimension> {
         let value = measurements.map(\.value.value).reduce(0, +) / Double(measurements.count)
         // Use hardcoded unit if no measurements are available
         let unit = measurements.count > 0 ? measurements[0].value.unit : UnitPercentage.percent

@@ -110,7 +110,7 @@ struct NotificationFamilySettingsView: View {
                 VStack(spacing: 12) {
                     Toggle("Notify", isOn: $isOn)
                     HStack {
-                        Text(self.explainer)
+                        Text(self.family.explanation)
                             .font(.footnote)
                             .foregroundColor(.gray)
                         Spacer()
@@ -135,29 +135,6 @@ struct NotificationFamilySettingsView: View {
         }
         .navigationTitle(self.family.label)
         .navigationBarTitleDisplayMode(.inline)
-    }
-
-    private var explainer: String {
-        switch self.family {
-            case .weather:
-                return "Current weather and the forecast for the next 24 hours, so a notice can come before the weather does."
-            case .hazards:
-                return "Official NINA warnings that cover your location or lie nearby, once for each new warning. Needs Warnings on under Sources."
-            case .level:
-                return
-                    "Every gauge that is loaded, against its own official marks, and where PEGELONLINE publishes a forecast, its next 24 hours too while the Water Level forecast is on. Needs Water Level on under Sources."
-            case .radiation:
-                return "Every radiation station that is loaded. Needs Radiation on under Sources."
-            case .particles:
-                return
-                    "Every air quality station that is loaded, one notice per pollutant, and UBA's forecast for the next 24 hours while the Particulate Matter forecast is on. Needs Particulate Matter on under Sources."
-            case .covid:
-                return "The reporting district's incidence. Needs COVID-19 on under Sources."
-            case .energy:
-                return "The daily crude oil, TTF and LNG prices. Needs Energy Markets on under Sources."
-            case .fuel:
-                return "Needs Energy on under Sources and a Tankerkoenig key."
-        }
     }
 }
 
@@ -188,9 +165,9 @@ private struct WarningRuleCard: View {
                         .foregroundColor(.gray)
                     Spacer()
                 }
-                if self.isOutOfOrder == true {
+                if WarningPreferences.isOutOfOrder(warning: self.warning, critical: self.critical, direction: self.rule.direction) == true {
                     HStack {
-                        Text("The critical limit is on the wrong side of the warning limit, so the warning limit counts for both.")
+                        Text(WarningPreferences.outOfOrderExplanation)
                             .font(.footnote)
                             .foregroundColor(.red)
                         Spacer()
@@ -202,15 +179,12 @@ private struct WarningRuleCard: View {
                 }
                 .font(.footnote)
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .disabled(self.warning == self.rule.defaultWarning && self.critical == self.rule.defaultCritical)
             }
             .padding()
             .background(Color(.systemGray6))
             .cornerRadius(10)
         }
-    }
-
-    private var isOutOfOrder: Bool {
-        return self.rule.direction == .above ? self.critical < self.warning : self.critical > self.warning
     }
 
     private func row(_ label: String, value: Binding<Double>) -> some View {

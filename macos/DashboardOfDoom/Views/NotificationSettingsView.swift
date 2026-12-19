@@ -66,6 +66,9 @@ private struct FamilySection: View {
     var body: some View {
         Section {
             Toggle("Notify", isOn: $isOn)
+            Text(self.family.explanation)
+                .font(.footnote)
+                .foregroundColor(.gray)
             if self.isOn == true {
                 switch self.family {
                     case .level:
@@ -112,16 +115,31 @@ private struct WarningRuleRows: View {
     }
 
     var body: some View {
-        LabeledContent(self.rule.label) {
-            HStack {
-                self.field("Warning", value: $warning)
-                self.field("Critical", value: $critical)
-                Text(self.rule.symbol)
-                    .foregroundColor(.gray)
-                    .frame(width: 60, alignment: .leading)
+        VStack(alignment: .leading, spacing: 6) {
+            LabeledContent(self.rule.label) {
+                HStack {
+                    self.field("Warning", value: $warning)
+                    self.field("Critical", value: $critical)
+                    Text(self.rule.symbol)
+                        .foregroundColor(.gray)
+                        .frame(width: 60, alignment: .leading)
+                }
             }
+            Text("\(self.rule.direction == .above ? "At or above" : "At or below") the limit. \(self.rule.basis)")
+                .font(.footnote)
+                .foregroundColor(.gray)
+            if WarningPreferences.isOutOfOrder(warning: self.warning, critical: self.critical, direction: self.rule.direction) == true {
+                Text(WarningPreferences.outOfOrderExplanation)
+                    .font(.footnote)
+                    .foregroundColor(.red)
+            }
+            Button("Restore Defaults") {
+                self.warning = self.rule.defaultWarning
+                self.critical = self.rule.defaultCritical
+            }
+            .font(.footnote)
+            .disabled(self.warning == self.rule.defaultWarning && self.critical == self.rule.defaultCritical)
         }
-        .help("\(self.rule.direction == .above ? "At or above" : "At or below") the limit. \(self.rule.basis)")
     }
 
     private func field(_ label: String, value: Binding<Double>) -> some View {

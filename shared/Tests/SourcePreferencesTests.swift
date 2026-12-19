@@ -8,13 +8,6 @@ import Testing
         SourcePreferences.multiSensorLevelKey, SourcePreferences.multiSensorRadiationKey, SourcePreferences.multiSensorParticlesKey
     ]
 
-    private func defaults() -> UserDefaults {
-        let suite = "SourcePreferencesTests.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suite) ?? UserDefaults.standard
-        defaults.removePersistentDomain(forName: suite)
-        return defaults
-    }
-
     @Test func theKeysAreThePersistedNames() {
         // Stored in the user's defaults and passed as launch arguments, so a rename would silently reset the setting.
         #expect(Self.keys == ["multiSensorLevel", "multiSensorRadiation", "multiSensorParticles"])
@@ -24,8 +17,8 @@ import Testing
     @Test(arguments: [
         SourcePreferences.multiSensorLevelKey, SourcePreferences.multiSensorRadiationKey, SourcePreferences.multiSensorParticlesKey
     ])
-    func aSourceFetchesOneSensorUnlessItsSwitchIsOn(key: String) {
-        let defaults = self.defaults()
+    func aSourceFetchesOneSensorUnlessItsSwitchIsOn(key: String) throws {
+        let defaults = try TemporaryUserDefaults.make()
         // Unset is off, which is what the setting defaults to.
         #expect(SourcePreferences.sensorLimit(forKey: key, defaults: defaults) == 1)
         defaults.set(false, forKey: key)
@@ -36,8 +29,8 @@ import Testing
         #expect(SourcePreferences.sensorLimit(forKey: key, defaults: defaults) == 1)
     }
 
-    @Test func eachSourceHasItsOwnSwitch() {
-        let defaults = self.defaults()
+    @Test func eachSourceHasItsOwnSwitch() throws {
+        let defaults = try TemporaryUserDefaults.make()
         defaults.set(true, forKey: SourcePreferences.multiSensorParticlesKey)
         #expect(SourcePreferences.sensorLimit(forKey: SourcePreferences.multiSensorLevelKey, defaults: defaults) == 1)
         #expect(SourcePreferences.sensorLimit(forKey: SourcePreferences.multiSensorRadiationKey, defaults: defaults) == 1)
@@ -57,8 +50,8 @@ import Testing
         }
     }
 
-    @Test func aSwitchReadsUnsetAsItsDefaultAndAcceptsLaunchArgumentStrings() {
-        let defaults = self.defaults()
+    @Test func aSwitchReadsUnsetAsItsDefaultAndAcceptsLaunchArgumentStrings() throws {
+        let defaults = try TemporaryUserDefaults.make()
         #expect(SourcePreferences.enabled(key: "switch", default: true, defaults: defaults) == true)
         #expect(SourcePreferences.enabled(key: "switch", default: false, defaults: defaults) == false)
         defaults.set(false, forKey: "switch")
@@ -70,9 +63,9 @@ import Testing
         #expect(SourcePreferences.enabled(key: "switch", default: true, defaults: defaults) == false)
     }
 
-    @Test func theMarketsSwitchesStartWithTheEnergySwitchesOnce() {
+    @Test func theMarketsSwitchesStartWithTheEnergySwitchesOnce() throws {
         // Energy off, its forecast on: Energy Markets starts off, its forecast on.
-        let old = self.defaults()
+        let old = try TemporaryUserDefaults.make()
         old.set(false, forKey: SourcePreferences.energyEnableKey)
         SourcePreferences.migrateMarkets(defaults: old)
         #expect(SourcePreferences.marketsVisible(defaults: old) == false)
@@ -82,14 +75,14 @@ import Testing
         SourcePreferences.migrateMarkets(defaults: old)
         #expect(SourcePreferences.marketsVisible(defaults: old) == false)
         // A fresh install has both on.
-        let fresh = self.defaults()
+        let fresh = try TemporaryUserDefaults.make()
         SourcePreferences.migrateMarkets(defaults: fresh)
         #expect(SourcePreferences.marketsVisible(defaults: fresh) == true)
         #expect(SourcePreferences.energyVisible(defaults: fresh) == true)
     }
 
-    @Test func everySourceIsVisibleExactlyWhileItsOneSwitchIsOn() {
-        let defaults = self.defaults()
+    @Test func everySourceIsVisibleExactlyWhileItsOneSwitchIsOn() throws {
+        let defaults = try TemporaryUserDefaults.make()
         let sources: [(String, (UserDefaults) -> Bool)] = [
             (SourcePreferences.covidEnableKey, { SourcePreferences.covidVisible(defaults: $0) }),
             (SourcePreferences.waterKey, { SourcePreferences.waterVisible(defaults: $0) }),
@@ -109,8 +102,8 @@ import Testing
         }
     }
 
-    @Test func openStationsOnlyIsOnUntilTheUserTurnsItOff() {
-        let defaults = self.defaults()
+    @Test func openStationsOnlyIsOnUntilTheUserTurnsItOff() throws {
+        let defaults = try TemporaryUserDefaults.make()
         #expect(SourcePreferences.fuelOpenOnlyKey == "fuelOpenOnly")
         #expect(SourcePreferences.fuelOpenOnly(defaults: defaults) == true)
         defaults.set(false, forKey: SourcePreferences.fuelOpenOnlyKey)
@@ -128,8 +121,8 @@ import Testing
     }
 
     @Test(arguments: ForecastFamily.allCases)
-    func aForecastIsOnUntilItsOwnSwitchGoesOff(family: ForecastFamily) {
-        let defaults = self.defaults()
+    func aForecastIsOnUntilItsOwnSwitchGoesOff(family: ForecastFamily) throws {
+        let defaults = try TemporaryUserDefaults.make()
         #expect(SourcePreferences.forecastsVisible(family, defaults: defaults) == true)
         defaults.set(false, forKey: family.key)
         #expect(SourcePreferences.forecastsVisible(family, defaults: defaults) == false)
@@ -177,9 +170,9 @@ import Testing
         #expect(Choice.choices(multiSensor: true) == [.natural, .naturalFirst, .any])
     }
 
-    @Test func aLaunchArgumentStringTurnsTheSwitchOn() {
+    @Test func aLaunchArgumentStringTurnsTheSwitchOn() throws {
         // Launch arguments arrive as strings in the argument domain; bool(forKey:) reads them, which the UI test relies on.
-        let defaults = self.defaults()
+        let defaults = try TemporaryUserDefaults.make()
         defaults.set("YES", forKey: SourcePreferences.multiSensorLevelKey)
         #expect(
             SourcePreferences.sensorLimit(forKey: SourcePreferences.multiSensorLevelKey, defaults: defaults)

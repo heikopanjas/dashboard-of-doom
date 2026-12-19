@@ -4,6 +4,64 @@ This file is the append-only log of project decisions and notable changes, maint
 
 <!-- {changelog} -->
 
+### 2026-12-19 (v7.3.0, no sanitizer leg on the push to main, 15:01)
+
+- the push to `main` in `release.yml` runs only the plain unit test leg; pull requests to `main` and manual runs keep both legs
+- rationale: with the required checks on `main`, the merged code has passed both legs on `develop` and in its pull request, so the push run repeated them a third time; the plain leg stays because its release-mode package tests come closest to what ships
+- validation: actionlint passes both workflows; the matrix per event was checked by evaluating both json lists, not yet in a real push to `main`
+- version: no bump, ci only
+
+### 2026-12-19 (v7.3.0, required checks on main, 14:59)
+
+- the `main` ruleset now requires the release workflow's lint, both unit test legs and the build and notarize job to pass before a pull request can be merged; the branch need not be up to date first
+- rationale: the ruleset required only a pull request, so one with failing checks could be merged, and the tests in the push to `main` were the only gate before publishing; required checks also make it possible to drop the thread sanitizer leg from that push later
+- version: no bump, repository settings only
+
+### 2026-12-19 (v7.3.0, ios and macos parity, 14:10)
+
+- ios weather fix: the temperature, felt temperature and dew point charts no longer disappear on a day of frost; both platforms take the charts, titles and thresholds from the shared `WeatherDisplay`, which also gives ios its missing snowfall title
+- the felt temperature chart draws the user's heat warning limit on both platforms, only while it lies in the chart's range; the fixed macos lines at 35, 40, 20 and 70 are gone
+- poll charts show every party above zero on both platforms, with a grey 5 % line on both
+- macos notify tab: family explanations, the rule basis as a footnote, the red wrong-side hint and restore defaults, shared with ios through `WarningFamily.explanation` and `WarningPreferences.isOutOfOrder`
+- macos settings > general has a location section with the access state and a system settings button, sharing its texts with the ios location card through `LocationAccess`
+- ios has the refresh interval pickers macos has, through the shared `RefreshRatePicker`
+- `ConditionalSubscription` registers a source again when its interval changes; weather and forecasts use it without a switch. before, the macos interval pickers took effect only after a relaunch
+- rationale: the user asked to restore feature parity after a review of both apps, and chose the heat limit line, the grey poll line and showing every party
+- validation: strict lint passes, 262 pointofinteresttests and 313 iostests pass, both unsigned app builds succeed; the packages and build scripts are unchanged and were not rerun
+- version bump: 7.2.0 to 7.3.0 (MINOR - new settings on both platforms and the heat limit line)
+
+### 2026-12-13 (v7.2.0, swift-format line length 187, 14:42)
+
+- `.swift-format` allows 187 characters per line instead of 147; the rest of the file is only reindented, with no rule changes
+- five declarations and conditions that now fit on one line were reformatted, which only moves their opening brace back onto the line
+- rationale: the user chose the longer line length
+- validation: strict lint passes over all tracked swift files (5 errors before the reformat), the unsigned macos debug build succeeds
+- version: no bump, formatting only
+
+### 2026-12-13 (v7.2.0, notarization credentials in readme, 14:21)
+
+- the readme sets up the `Panjas-Notarize` profile with `store-credentials --key --key-id --issuer`, the app store connect api key, and says not to use an apple id with an app-specific password
+- rationale: the profile already holds the api key (team key, the same one ci uses), confirmed with `notarytool history --verbose`; the bare `store-credentials` command in the readme also offered the apple id route
+- version: no bump, documentation only
+
+### 2026-11-09 (v7.2.0, test defaults outside preferences, 22:52)
+
+- every test `UserDefaults` suite comes from the new `TemporaryUserDefaults.make()` in `shared/Tests`: a suite named by an absolute path is a plist at that path, so all of them live in one temporary directory that the first use in a run clears
+- the macos-hosted `PointOfInterestTests` left a plist in `~/Library/Preferences` for every suite (conditional subscription, source preferences, warning, poi, status bar, home map and hazard presenter tests); thousands had piled up. `removePersistentDomain` left an empty file and `cfprefsd` writes a deleted one back, so the cleanup calls are gone
+- the `?? .standard` fallbacks are gone, so a test that cannot get a suite fails instead of writing the runner's own defaults
+- the two ios test files use the helper too, since `iOSTests` compiles `shared/Tests`; their simulator plists never reached the mac's preferences
+- rationale: the user found the leaked plists; the path-named domain was verified in another project first
+- validation: 245 pointofinteresttests and 296 iostests pass, the package tests (debug and release) and both build script suites pass, strict lint passes; no test plist appeared in `~/Library/Preferences` during the run
+- version: no bump, tests only
+
+### 2026-10-27 (v7.2.0, notarization profile panjas-notarize, 12:52)
+
+- `macos/build.sh --notarize` defaults to the `Panjas-Notarize` keychain profile instead of `DashboardOfDoom-Notarize`; `NOTARIZE_PROFILE` still overrides it
+- readme and agents instructions name the new profile
+- rationale: the user asked to switch the notarization profile
+- validation: `bash -n`, shellcheck and the 6 macos build script tests pass
+- version: no bump, build tooling only
+
 ### 2026-10-26 (v7.2.0, version for release, 22:16)
 
 - marketing version is 7.2.0 for both apps in `project.yml`

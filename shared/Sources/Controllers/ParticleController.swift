@@ -345,8 +345,7 @@ class ParticleController: ProcessController {
             guard let end = row[0] as? String,
                 let timestamp = Date.fromString(end, format: "yyyy-MM-dd HH:mm:ss", timeZone: Self.serviceTimeZone)
             else { continue }
-            if let created = row[1] as? String, let date = Date.fromString(created, format: "yyyy-MM-dd HH:mm:ss", timeZone: Self.serviceTimeZone)
-            {
+            if let created = row[1] as? String, let date = Date.fromString(created, format: "yyyy-MM-dd HH:mm:ss", timeZone: Self.serviceTimeZone) {
                 issued = max(issued ?? date, date)
             }
             for item in row[4...] {

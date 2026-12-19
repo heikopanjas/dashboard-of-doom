@@ -144,8 +144,7 @@ class LevelController: ProcessController {
         return selected
     }
 
-    private static func selectStationsOnWaterway(from stations: [Station], near location: Location, waterwayName: String?, limit: Int) -> [Station]
-    {
+    private static func selectStationsOnWaterway(from stations: [Station], near location: Location, waterwayName: String?, limit: Int) -> [Station] {
         var selected: [Station] = []
         if let waterwayName = waterwayName {
             // Only the gauges of that waterway: mixing in gauges of other rivers would break the order by distance along one water body.

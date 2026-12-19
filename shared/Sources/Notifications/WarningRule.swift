@@ -38,6 +38,64 @@ enum WarningFamily: String, CaseIterable, Sendable {
         }
     }
 
+    /// What the family watches and which switch it needs, for its settings on both platforms.
+    var explanation: String {
+        guard let requirement = self.requirement else {
+            return self.watches
+        }
+        return "\(self.watches) \(requirement)"
+    }
+
+    private var watches: String {
+        switch self {
+            case .weather:
+                return "Current weather and the forecast for the next 24 hours, so a notice can come before the weather does."
+            case .hazards:
+                return "Official NINA warnings that cover your location or lie nearby, once for each new warning."
+            case .level:
+                return
+                    "Every gauge that is loaded, against its own official marks, and where PEGELONLINE publishes a forecast, its next 24 hours too while the Water Level forecast is on."
+            case .radiation:
+                return "Every radiation station that is loaded."
+            case .particles:
+                return "Every air quality station that is loaded, one notice per pollutant, and UBA's forecast for the next 24 hours while the Particulate Matter forecast is on."
+            case .covid:
+                return "The reporting district's incidence."
+            case .energy:
+                return "The daily crude oil, TTF and LNG prices."
+            case .fuel:
+                return "The cheapest station for the fuel and radius chosen under Energy."
+        }
+    }
+
+    /// The source switch the family needs, where each platform keeps it: iOS in its Sources card, macOS in the source's own settings tab.
+    /// Weather has none, since it always updates.
+    private var requirement: String? {
+        #if os(macOS)
+        switch self {
+            case .weather: return nil
+            case .hazards: return "Needs Enable Warnings in the Warnings tab."
+            case .level: return "Needs Enable Water Level Data in the Water Level tab."
+            case .radiation: return "Needs Enable Radiation Data in the Radiation tab."
+            case .particles: return "Needs Enable Particulate Matter Data in the Particles tab."
+            case .covid: return "Needs Enable COVID-19 Data in the COVID-19 tab."
+            case .energy: return "Needs Enable Energy Markets in the Energy tab."
+            case .fuel: return "Needs Enable Energy and a Tankerkoenig key in the Energy tab."
+        }
+        #else
+        switch self {
+            case .weather: return nil
+            case .hazards: return "Needs Warnings on under Sources."
+            case .level: return "Needs Water Level on under Sources."
+            case .radiation: return "Needs Radiation on under Sources."
+            case .particles: return "Needs Particulate Matter on under Sources."
+            case .covid: return "Needs COVID-19 on under Sources."
+            case .energy: return "Needs Energy Markets on under Sources."
+            case .fuel: return "Needs Energy on under Sources and a Tankerkoenig key."
+        }
+        #endif
+    }
+
     /// Prices and COVID are something to opt into; the environmental families start on. The master switch starts off either way.
     var enabledByDefault: Bool {
         switch self {

@@ -40,8 +40,7 @@ public class ProcessSensor: Identifiable, ProcessLocatable {
         self.forecasts = [:]
     }
 
-    public init(name: String, location: Location, placemark: String?, measurements: [ProcessSelector: [ProcessValue<Dimension>]], timestamp: Date?)
-    {
+    public init(name: String, location: Location, placemark: String?, measurements: [ProcessSelector: [ProcessValue<Dimension>]], timestamp: Date?) {
         self.name = name
         self.location = location
         self.placemark = placemark

@@ -14,7 +14,6 @@ struct ConditionalSubscriptionTests {
     ]
 
     @MainActor private final class Fixture {
-        let suite = "ConditionalSubscriptionTests.\(UUID())"
         let defaults: UserDefaults
         let key: String
         let scheduler: ProcessManager<Location>
@@ -28,7 +27,7 @@ struct ConditionalSubscriptionTests {
         let finishes = AsyncStream<Void>.makeStream()
 
         init(key: String, enabled: Bool? = nil, interval: Int? = nil) throws {
-            self.defaults = try #require(UserDefaults(suiteName: self.suite))
+            self.defaults = try TemporaryUserDefaults.make()
             self.key = Self.enableKey(for: key)
             self.defaults.set(false, forKey: "showWeather")
             self.clock = ManualClock()
@@ -71,8 +70,8 @@ struct ConditionalSubscriptionTests {
                 case "showParticles": self.presenter = ParticlePresenter(defaults: self.defaults, register: register, remove: remove, fetch: fetch)
                 case SourcePreferences.pollsEnableKey:
                     self.presenter = SurveyPresenter(defaults: self.defaults, register: register, remove: remove, fetch: fetch)
-                case "weather": self.presenter = WeatherPresenter(defaults: self.defaults, register: register, fetch: fetch)
-                default: self.presenter = ForecastPresenter(defaults: self.defaults, register: register, fetch: fetch)
+                case "weather": self.presenter = WeatherPresenter(defaults: self.defaults, register: register, remove: remove, fetch: fetch)
+                default: self.presenter = ForecastPresenter(defaults: self.defaults, register: register, remove: remove, fetch: fetch)
             }
         }
 
@@ -122,7 +121,6 @@ struct ConditionalSubscriptionTests {
             for continuation in self.pending { continuation.resume(returning: []) }
             self.pending.removeAll()
             self.clock.close()
-            self.defaults.removePersistentDomain(forName: self.suite)
             self.starts.continuation.finish()
             self.finishes.continuation.finish()
         }
@@ -157,9 +155,7 @@ struct ConditionalSubscriptionTests {
 
     @Test func aLaunchArgumentStringStartsTheSource() throws {
         // `-enableCovid YES` arrives as a string: the tab showed while the fetch stayed off, until the switch was read with bool(forKey:).
-        let suite = "ConditionalSubscriptionTests.string.\(UUID())"
-        let defaults = try #require(UserDefaults(suiteName: suite))
-        defer { defaults.removePersistentDomain(forName: suite) }
+        let defaults = try TemporaryUserDefaults.make()
         defaults.set("YES", forKey: "enableSomething")
         var registrations = 0
         let subscription = ConditionalSubscription(
@@ -170,9 +166,7 @@ struct ConditionalSubscriptionTests {
     }
 
     @Test func persistedChangesAreObservedWithoutAViewOrManualNotification() async throws {
-        let suite = "ConditionalSubscriptionTests.automatic.\(UUID())"
-        let defaults = try #require(UserDefaults(suiteName: suite))
-        defer { defaults.removePersistentDomain(forName: suite) }
+        let defaults = try TemporaryUserDefaults.make()
         defaults.set(false, forKey: "showCovid")
         let events = AsyncStream<Bool>.makeStream()
         var iterator = events.stream.makeAsyncIterator()
@@ -281,6 +275,22 @@ struct ConditionalSubscriptionTests {
         #expect(fixture.removals == 5)
         fixture.notify()
         #expect(fixture.registrations.count == 5)
+    }
+
+    @Test(arguments: Self.sources + ["weather", "forecast"])
+    func aNewIntervalAppliesAtOnce(key: String) async throws {
+        let fixture = try Fixture(key: key, enabled: true, interval: 15)
+        defer { fixture.close() }
+        #expect(fixture.registrations == [15])
+        // Other settings are written all the time; they register nothing.
+        fixture.notify()
+        #expect(fixture.registrations == [15])
+        fixture.defaults.set(60, forKey: Fixture.intervalKey(key))
+        fixture.notify()
+        #expect(fixture.registrations == [15, 60])
+        fixture.notify()
+        #expect(fixture.registrations == [15, 60])
+        #expect(fixture.removals == 0)
     }
 
     @Test(arguments: ["weather", "forecast"])

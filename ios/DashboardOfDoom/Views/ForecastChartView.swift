@@ -8,30 +8,36 @@ struct ForecastChartView: View {
     @Environment(ForecastPresenter.self) private var presenter
     @Environment(\.colorScheme) private var colorScheme
     @State private var timestamp: Date?
+    // Observed so that the limit line follows a change in the Notify settings at once.
+    @AppStorage(WeatherDisplay.heatWarningKey) private var heatWarning: Double = 32
     let selector: ProcessSelector
 
-    private let labels: [ProcessSelector: String] = [
-        .forecast(.temperature): "Temperature (actual)",
-        .forecast(.apparentTemperature): "Temperature (feels like)",
-        .forecast(.dewPoint): "Dew Point",
-        .forecast(.humidity): "Humidity",
-        .forecast(.precipitationChance): "Precipitation Chance",
-        .forecast(.precipitationAmount): "Precipitation Amount",
-        .forecast(.pressure): "Pressure",
-        .forecast(.visibility): "Visibility",
-        .forecast(.cloudCover): "Cloud Cover",
-        .forecast(.windSpeed): "Wind Speed",
-        .forecast(.windGust): "Wind Gusts"
-    ]
+    /// The forecast series this chart draws, for its title and its warning limit.
+    private var forecast: ProcessSelector.Forecast? {
+        if case .forecast(let forecast) = self.selector {
+            return forecast
+        }
+        return nil
+    }
+
+    /// The user's warning limit across the chart, where the chart has one and it lies in the chart's range.
+    private var limit: Double? {
+        guard let forecast = self.forecast else {
+            return nil
+        }
+        let unit = self.presenter.measurements[self.selector]?.first?.value.unit
+        return WeatherDisplay.limit(for: forecast, unit: unit, range: self.presenter.range[self.selector])
+    }
 
     var body: some View {
         VStack {
             HStack(alignment: .bottom) {
-                Text("\(self.labels[selector] ?? "<Unknown>")")
+                Text(self.forecast.map { WeatherDisplay.title(for: $0) } ?? "")
                 Spacer()
             }
             .font(.headline)
             .accentLabel()
+            let _ = self.heatWarning
             Chart {
                 ForEach(presenter.measurements[selector] ?? []) { measurement in
                     AreaMark(
@@ -41,6 +47,14 @@ struct ForecastChartView: View {
                     )
                     .interpolationMethod(.catmullRom)
                     .foregroundStyle(Gradient.linear)
+                }
+
+                // The heat warning limit, where the chart's range reaches it.
+                if let limit = self.limit {
+                    RuleMark(y: .value("Heat Warning", limit))
+                        .lineStyle(StrokeStyle(lineWidth: 1))
+                        .foregroundStyle(Color.red.opacity(0.67))
+                        .accessibilityLabel("Heat warning limit")
                 }
 
                 if let measurement = presenter.current[selector] {

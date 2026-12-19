@@ -20,9 +20,7 @@ struct IOSToolbarConfigurationTests {
     }
 
     @Test func assignmentsSurviveAStorageRoundTrip() throws {
-        let suite = "IOSToolbarConfigurationTests.\(UUID().uuidString)"
-        let defaults = try #require(UserDefaults(suiteName: suite))
-        defer { defaults.removePersistentDomain(forName: suite) }
+        let defaults = try TemporaryUserDefaults.make()
         var configuration = IOSToolbarConfiguration()
         _ = configuration.assign(.energy, to: 0, selected: .home, enabled: true)
         _ = configuration.assign(.surveys, to: 3, selected: .energy, enabled: true)

@@ -58,15 +58,14 @@ import Testing
         throw URLError(.timedOut)
     }
 
-    private func makePresenter(server: Server, clock: Clock) throws -> (PointOfInterestPresenter, String) {
-        let suite = "POITests.\(UUID().uuidString)"
-        let defaults = try #require(UserDefaults(suiteName: suite))
+    private func makePresenter(server: Server, clock: Clock) throws -> PointOfInterestPresenter {
+        let defaults = try TemporaryUserDefaults.make()
         let presenter = PointOfInterestPresenter(
             defaults: defaults,
             fetch: { category, location in return try await server.fetch(category, location: location) },
             now: { clock.date }, sleep: { try await Task.sleep(for: .seconds(36000)) })
         presenter.start(updates: AsyncStream { $0.finish() })
-        return (presenter, suite)
+        return presenter
     }
 
     @Test func decodeStableUnnamedAndMalformedElements() throws {
@@ -110,11 +109,8 @@ import Testing
     @Test func cacheExpiryMovementAndSettings() async throws {
         let server = Server()
         let clock = Clock()
-        let (presenter, suite) = try self.makePresenter(server: server, clock: clock)
-        defer {
-            presenter.stop()
-            UserDefaults.standard.removePersistentDomain(forName: suite)
-        }
+        let presenter = try self.makePresenter(server: server, clock: clock)
+        defer { presenter.stop() }
         presenter.updateLocation(Self.berlin)
         try await self.eventually { presenter.points.count == 5 }
         #expect(await server.calls == 5)
@@ -146,9 +142,7 @@ import Testing
     }
 
     @Test func showsAnyPlacesNeedsTheMasterSwitchAndOneCategory() throws {
-        let suite = "POITests.\(UUID().uuidString)"
-        let defaults = try #require(UserDefaults(suiteName: suite))
-        defer { UserDefaults.standard.removePersistentDomain(forName: suite) }
+        let defaults = try TemporaryUserDefaults.make()
         let presenter = PointOfInterestPresenter(defaults: defaults, fetch: { _, _ in return [] })
         #expect(presenter.showsAnyPlaces == true)
         for category in PointOfInterestCategory.allCases { presenter.setCategory(category, enabled: false) }
@@ -165,8 +159,7 @@ import Testing
     @Test func fetchingWhileHiddenKeepsAllPointsAndFiltersOnlyTheMap() async throws {
         let server = Server()
         let clock = Clock()
-        let suite = "POITests.\(UUID().uuidString)"
-        let defaults = try #require(UserDefaults(suiteName: suite))
+        let defaults = try TemporaryUserDefaults.make()
         defaults.set(false, forKey: "showPlaces")
         defaults.set(false, forKey: PointOfInterestCategory.stores.preferenceKey)
         let presenter = PointOfInterestPresenter(
@@ -175,10 +168,7 @@ import Testing
             now: { clock.date }, sleep: { try await Task.sleep(for: .seconds(36000)) },
             fetchesWhenHidden: true)
         presenter.start(updates: AsyncStream { $0.finish() })
-        defer {
-            presenter.stop()
-            UserDefaults.standard.removePersistentDomain(forName: suite)
-        }
+        defer { presenter.stop() }
         presenter.updateLocation(Self.berlin)
         // Every category loads although the master switch and one category are off.
         try await self.eventually { presenter.allPoints.count == 5 }
@@ -196,11 +186,8 @@ import Testing
     @Test func failuresRetainCacheAndRetryAfterFiveMinutes() async throws {
         let server = Server()
         let clock = Clock()
-        let (presenter, suite) = try self.makePresenter(server: server, clock: clock)
-        defer {
-            presenter.stop()
-            UserDefaults.standard.removePersistentDomain(forName: suite)
-        }
+        let presenter = try self.makePresenter(server: server, clock: clock)
+        defer { presenter.stop() }
         presenter.updateLocation(Self.berlin)
         try await self.eventually { presenter.points.count == 5 }
         let cached = presenter.points
@@ -231,11 +218,8 @@ import Testing
     @Test func cancelledGenerationsCannotPublishOrOverlap() async throws {
         let server = Server()
         await server.configure(blocked: true)
-        let (presenter, suite) = try self.makePresenter(server: server, clock: Clock())
-        defer {
-            presenter.stop()
-            UserDefaults.standard.removePersistentDomain(forName: suite)
-        }
+        let presenter = try self.makePresenter(server: server, clock: Clock())
+        defer { presenter.stop() }
         presenter.updateLocation(Self.berlin)
         try await self.eventually { await server.calls == 2 }
         presenter.setEnabled(false)
@@ -259,9 +243,7 @@ import Testing
         #expect(await server.calls == calls)
     }
     @Test func fallbackStartupTimerAndPersistedPreferences() async throws {
-        let suite = "POITests.\(UUID().uuidString)"
-        let defaults = try #require(UserDefaults(suiteName: suite))
-        defer { defaults.removePersistentDomain(forName: suite) }
+        let defaults = try TemporaryUserDefaults.make()
         let server = Server()
         let clock = Clock()
         let ticks = AsyncStream<Void>.makeStream(bufferingPolicy: .bufferingNewest(1))
@@ -304,11 +286,8 @@ import Testing
     @Test func publishesSuccessfulCategoriesWhileAnotherIsPending() async throws {
         let server = Server()
         await server.configure(blockedCategories: [.hospitals])
-        let (presenter, suite) = try self.makePresenter(server: server, clock: Clock())
-        defer {
-            presenter.stop()
-            UserDefaults.standard.removePersistentDomain(forName: suite)
-        }
+        let presenter = try self.makePresenter(server: server, clock: Clock())
+        defer { presenter.stop() }
         presenter.updateLocation(Self.berlin)
         try await self.eventually { presenter.points.count == 4 }
         #expect(presenter.points.contains { $0.category == .hospitals } == false)

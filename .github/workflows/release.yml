@@ -56,11 +56,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - name: Unit Tests
-            sanitizer: "NO"
-          - name: Unit Tests Under Thread Sanitizer
-            sanitizer: "YES"
+        # Pull requests and manual runs test both legs, and the main ruleset requires both before a merge. The push to main tests the
+        # merged code a third time, after develop and the pull request, so it runs only the plain leg, whose release-mode package
+        # tests come closest to what ships; races were already checked twice.
+        include: ${{ fromJSON(github.event_name == 'push' && '[{"name":"Unit Tests","sanitizer":"NO"}]' || '[{"name":"Unit Tests","sanitizer":"NO"},{"name":"Unit Tests Under Thread Sanitizer","sanitizer":"YES"}]') }}
 
     steps:
       - name: Checkout

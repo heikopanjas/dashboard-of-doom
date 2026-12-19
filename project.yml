@@ -145,7 +145,7 @@ targets:
         - "$(inherited)"
         - "@executable_path/../Frameworks"
         MACOSX_DEPLOYMENT_TARGET: '15.0'
-        MARKETING_VERSION: 7.2.0
+        MARKETING_VERSION: 7.3.0
         PRODUCT_BUNDLE_IDENTIFIER: com.panjas.dashboard-of-doom
         PRODUCT_NAME: Dashboard of Doom
         PROVISIONING_PROFILE_SPECIFIER: ''
@@ -247,6 +247,8 @@ targets:
       - Views/DashboardPopoverSize.swift
       - Views/MapProjection.swift
       - Presenters/ForecastDisplay.swift
+      - Presenters/WeatherDisplay.swift
+      - Presenters/LocationAccess.swift
       - Controllers/SeriesEstimate.swift
       - Presenters/SimulationSelection.swift
       - Presenters/SimulationPresenter.swift
@@ -285,7 +287,7 @@ targets:
         PRODUCT_NAME: Dashboard of Doom
         PRODUCT_MODULE_NAME: DashboardOfDoom
         PRODUCT_BUNDLE_IDENTIFIER: com.panjas.dashboard-of-doom
-        MARKETING_VERSION: 7.2.0
+        MARKETING_VERSION: 7.3.0
         CURRENT_PROJECT_VERSION: '188'
         CODE_SIGN_STYLE: Automatic
         CODE_SIGN_IDENTITY: Apple Development
