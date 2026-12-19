@@ -243,6 +243,7 @@ struct SettingsView: View {
             Section("Appearance") {
                 Toggle("Always Use Dark Theme", isOn: $alwaysUseDarkTheme)
             }
+            LocationSettingsSection()
             StatusBarSettingsSection(faceplate: self.faceplate)
         }
         .formStyle(.grouped)

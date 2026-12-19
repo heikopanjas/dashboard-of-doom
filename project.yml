@@ -248,6 +248,7 @@ targets:
       - Views/MapProjection.swift
       - Presenters/ForecastDisplay.swift
       - Presenters/WeatherDisplay.swift
+      - Presenters/LocationAccess.swift
       - Controllers/SeriesEstimate.swift
       - Presenters/SimulationSelection.swift
       - Presenters/SimulationPresenter.swift
