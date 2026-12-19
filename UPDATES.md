@@ -4,6 +4,19 @@ This file is the append-only log of project decisions and notable changes, maint
 
 <!-- {changelog} -->
 
+### 2026-12-19 (v7.3.0, no sanitizer leg on the push to main, 15:01)
+
+- the push to `main` in `release.yml` runs only the plain unit test leg; pull requests to `main` and manual runs keep both legs
+- rationale: with the required checks on `main`, the merged code has passed both legs on `develop` and in its pull request, so the push run repeated them a third time; the plain leg stays because its release-mode package tests come closest to what ships
+- validation: actionlint passes both workflows; the matrix per event was checked by evaluating both json lists, not yet in a real push to `main`
+- version: no bump, ci only
+
+### 2026-12-19 (v7.3.0, required checks on main, 14:59)
+
+- the `main` ruleset now requires the release workflow's lint, both unit test legs and the build and notarize job to pass before a pull request can be merged; the branch need not be up to date first
+- rationale: the ruleset required only a pull request, so one with failing checks could be merged, and the tests in the push to `main` were the only gate before publishing; required checks also make it possible to drop the thread sanitizer leg from that push later
+- version: no bump, repository settings only
+
 ### 2026-12-19 (v7.3.0, ios and macos parity, 14:10)
 
 - ios weather fix: the temperature, felt temperature and dew point charts no longer disappear on a day of frost; both platforms take the charts, titles and thresholds from the shared `WeatherDisplay`, which also gives ios its missing snowfall title
