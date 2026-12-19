@@ -94,4 +94,29 @@ import Testing
         defaults.set(Hazard.Severity.unknown.rawValue, forKey: WarningPreferences.hazardWarningKey)
         #expect(WarningPreferences.hazardLimits(defaults: defaults).warning == .moderate)
     }
+
+    @Test func aCriticalLimitOnTheWrongSideIsFlaggedAsTheLimitsOrderIt() throws {
+        #expect(WarningPreferences.isOutOfOrder(warning: 32, critical: 30, direction: .above) == true)
+        #expect(WarningPreferences.isOutOfOrder(warning: 32, critical: 38, direction: .above) == false)
+        #expect(WarningPreferences.isOutOfOrder(warning: 32, critical: 32, direction: .above) == false)
+        #expect(WarningPreferences.isOutOfOrder(warning: 0, critical: 5, direction: .below) == true)
+        #expect(WarningPreferences.isOutOfOrder(warning: 0, critical: -10, direction: .below) == false)
+        // Flagged exactly where `limits` makes the warning limit count for both.
+        let defaults = try TemporaryUserDefaults.make()
+        let frost = try self.rule("weather.frost")
+        defaults.set(5.0, forKey: WarningPreferences.criticalKey(frost))
+        #expect(WarningPreferences.limits(for: frost, defaults: defaults) == WarningLimits(warning: 0, critical: 0))
+    }
+
+    @Test func everyFamilySaysWhatItWatches() {
+        for family in WarningFamily.allCases {
+            #expect(family.explanation.isEmpty == false)
+            #expect(family.explanation.hasSuffix(".") == true)
+        }
+        // Weather always updates, so it names no switch; every other family does.
+        #expect(WarningFamily.weather.explanation.contains("Needs") == false)
+        for family in WarningFamily.allCases where family != .weather {
+            #expect(family.explanation.contains("Needs") == true)
+        }
+    }
 }
