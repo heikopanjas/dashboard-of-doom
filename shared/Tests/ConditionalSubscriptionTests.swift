@@ -70,8 +70,8 @@ struct ConditionalSubscriptionTests {
                 case "showParticles": self.presenter = ParticlePresenter(defaults: self.defaults, register: register, remove: remove, fetch: fetch)
                 case SourcePreferences.pollsEnableKey:
                     self.presenter = SurveyPresenter(defaults: self.defaults, register: register, remove: remove, fetch: fetch)
-                case "weather": self.presenter = WeatherPresenter(defaults: self.defaults, register: register, fetch: fetch)
-                default: self.presenter = ForecastPresenter(defaults: self.defaults, register: register, fetch: fetch)
+                case "weather": self.presenter = WeatherPresenter(defaults: self.defaults, register: register, remove: remove, fetch: fetch)
+                default: self.presenter = ForecastPresenter(defaults: self.defaults, register: register, remove: remove, fetch: fetch)
             }
         }
 
@@ -275,6 +275,22 @@ struct ConditionalSubscriptionTests {
         #expect(fixture.removals == 5)
         fixture.notify()
         #expect(fixture.registrations.count == 5)
+    }
+
+    @Test(arguments: Self.sources + ["weather", "forecast"])
+    func aNewIntervalAppliesAtOnce(key: String) async throws {
+        let fixture = try Fixture(key: key, enabled: true, interval: 15)
+        defer { fixture.close() }
+        #expect(fixture.registrations == [15])
+        // Other settings are written all the time; they register nothing.
+        fixture.notify()
+        #expect(fixture.registrations == [15])
+        fixture.defaults.set(60, forKey: Fixture.intervalKey(key))
+        fixture.notify()
+        #expect(fixture.registrations == [15, 60])
+        fixture.notify()
+        #expect(fixture.registrations == [15, 60])
+        #expect(fixture.removals == 0)
     }
 
     @Test(arguments: ["weather", "forecast"])

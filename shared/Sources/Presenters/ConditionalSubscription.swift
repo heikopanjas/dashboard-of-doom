@@ -1,11 +1,13 @@
 import Foundation
 
-/// Owns a source registration independently of the lifetime of any view.
+/// Owns a source registration independently of the lifetime of any view. It follows the source's switch and its refresh interval: a
+/// changed interval registers the source again at once, which also refreshes it, instead of waiting for the next launch.
 @MainActor
 final class ConditionalSubscription {
     private let defaultEnabled: Bool
     private let defaults: UserDefaults
-    private let enableKey: String
+    /// The source's switch, or nil for a source that always updates, such as weather.
+    private let enableKey: String?
     private let intervalKey: String
     private let fallback: TimeInterval
     private let register: @MainActor (TimeInterval) -> Void
@@ -13,13 +15,23 @@ final class ConditionalSubscription {
     private let notifications: NotificationCenter
     private var observer: NSObjectProtocol?
     private var isRegistered = false
+    private var registeredInterval: TimeInterval?
 
     var isEnabled: Bool {
-        return SourcePreferences.enabled(key: self.enableKey, default: self.defaultEnabled, defaults: self.defaults)
+        guard let enableKey = self.enableKey else {
+            return true
+        }
+        return SourcePreferences.enabled(key: enableKey, default: self.defaultEnabled, defaults: self.defaults)
+    }
+
+    /// The stored interval in minutes, or the source's fallback while none is stored.
+    private var interval: TimeInterval {
+        let interval = self.defaults.integer(forKey: self.intervalKey)
+        return (interval > 0) ? TimeInterval(interval) : self.fallback
     }
 
     init(
-        defaults: UserDefaults, enableKey: String, intervalKey: String, fallback: TimeInterval,
+        defaults: UserDefaults, enableKey: String?, intervalKey: String, fallback: TimeInterval,
         notifications: NotificationCenter = .default, defaultEnabled: Bool = true,
         register: @escaping @MainActor (TimeInterval) -> Void, remove: @escaping @MainActor () -> Void
     ) {
@@ -40,14 +52,18 @@ final class ConditionalSubscription {
     }
 
     private func reconcile() -> Void {
-        let enabled = self.isEnabled
-        guard enabled != self.isRegistered else { return }
-        self.isRegistered = enabled
-        if enabled == true {
-            let interval = self.defaults.integer(forKey: self.intervalKey)
-            self.register(interval > 0 ? TimeInterval(interval) : self.fallback)
+        if self.isEnabled == true {
+            let interval = self.interval
+            // Unrelated settings change on every refresh, so only a new switch state or a new interval registers.
+            guard self.isRegistered == false || interval != self.registeredInterval else { return }
+            self.isRegistered = true
+            self.registeredInterval = interval
+            self.register(interval)
         }
         else {
+            guard self.isRegistered == true else { return }
+            self.isRegistered = false
+            self.registeredInterval = nil
             self.remove()
         }
     }

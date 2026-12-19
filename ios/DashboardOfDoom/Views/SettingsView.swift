@@ -45,6 +45,19 @@ struct SettingsView: View {
     @AppStorage("enableElectionPolls") private var enableElectionPolls: Bool = false
     @AppStorage("electionPollScope") private var electionPollScope: Int = 1
 
+    // Refresh intervals in minutes, the keys and defaults the presenters fall back to, as on macOS.
+    @AppStorage("weatherRefreshInterval") private var weatherRefreshInterval: Int = 5
+    @AppStorage("hazardRefreshInterval") private var hazardRefreshInterval: Int = 15
+    @AppStorage("covidRefreshInterval") private var covidRefreshInterval: Int = 360
+    @AppStorage("levelRefreshInterval") private var levelRefreshInterval: Int = 15
+    @AppStorage("radiationRefreshInterval") private var radiationRefreshInterval: Int = 15
+    @AppStorage("particleRefreshInterval") private var particleRefreshInterval: Int = 30
+    @AppStorage("fuelRefreshInterval") private var fuelRefreshInterval: Int = 60
+    @AppStorage("stockRefreshInterval") private var stockRefreshInterval: Int = 720
+    @AppStorage("energyRefreshInterval") private var energyRefreshInterval: Int = 360
+    @AppStorage("producerRefreshInterval") private var producerRefreshInterval: Int = 720
+    @AppStorage("surveyRefreshInterval") private var surveyRefreshInterval: Int = 360
+
     /// The waterway choice over the two stored level switches, which keep their historical keys.
     private var levelWaterways: Binding<SourcePreferences.LevelWaterways> {
         return Binding(
@@ -161,6 +174,10 @@ struct SettingsView: View {
                         .foregroundColor(.gray)
                     Spacer()
                 }
+                RefreshRatePicker(label: "Weather Interval", interval: $weatherRefreshInterval)
+                if showHazards == true {
+                    RefreshRatePicker(label: "Warnings Interval", interval: $hazardRefreshInterval)
+                }
             }
             .padding()
             .background(Color(.systemGray6))
@@ -189,6 +206,7 @@ struct SettingsView: View {
                     ForecastSettingsRow(family: .covid) {
                         AppProcess.shared.refreshSubscription(subscriber: covid)
                     }
+                    RefreshRatePicker(label: "Update Interval", interval: $covidRefreshInterval)
                 }
                 .padding()
                 .background(Color(.systemGray6))
@@ -238,6 +256,7 @@ struct SettingsView: View {
                     ForecastSettingsRow(family: .level) {
                         AppProcess.shared.refreshSubscription(subscriber: level)
                     }
+                    RefreshRatePicker(label: "Update Interval", interval: $levelRefreshInterval)
                 }
                 .padding()
                 .background(Color(.systemGray6))
@@ -267,6 +286,7 @@ struct SettingsView: View {
                     ForecastSettingsRow(family: .radiation) {
                         AppProcess.shared.refreshSubscription(subscriber: radiation)
                     }
+                    RefreshRatePicker(label: "Update Interval", interval: $radiationRefreshInterval)
                 }
                 .padding()
                 .background(Color(.systemGray6))
@@ -308,6 +328,7 @@ struct SettingsView: View {
                     ForecastSettingsRow(family: .particles) {
                         AppProcess.shared.refreshSubscription(subscriber: particles)
                     }
+                    RefreshRatePicker(label: "Update Interval", interval: $particleRefreshInterval)
                 }
                 .padding()
                 .background(Color(.systemGray6))
@@ -391,6 +412,8 @@ struct SettingsView: View {
                     ForecastSettingsRow(family: .energy) {
                         AppProcess.shared.refreshSubscription(subscriber: self.fuelStocks)
                     }
+                    RefreshRatePicker(label: "Fuel Station Interval", interval: $fuelRefreshInterval)
+                    RefreshRatePicker(label: "Fuel Stock Interval", interval: $stockRefreshInterval)
                 }
                 .padding()
                 .background(Color(.systemGray6))
@@ -413,6 +436,8 @@ struct SettingsView: View {
                         AppProcess.shared.refreshSubscription(subscriber: self.energy)
                         AppProcess.shared.refreshSubscription(subscriber: self.producers)
                     }
+                    RefreshRatePicker(label: "Price Interval", interval: $energyRefreshInterval)
+                    RefreshRatePicker(label: "Production Interval", interval: $producerRefreshInterval)
                 }
                 .padding()
                 .background(Color(.systemGray6))
@@ -447,6 +472,7 @@ struct SettingsView: View {
                     ForecastSettingsRow(family: .polls) {
                         AppProcess.shared.refreshSubscription(subscriber: electionPolls)
                     }
+                    RefreshRatePicker(label: "Update Interval", interval: $surveyRefreshInterval)
                 }
                 .padding()
                 .background(Color(.systemGray6))

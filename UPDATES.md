@@ -4,6 +4,19 @@ This file is the append-only log of project decisions and notable changes, maint
 
 <!-- {changelog} -->
 
+### 2026-12-19 (v7.3.0, ios and macos parity, 14:10)
+
+- ios weather fix: the temperature, felt temperature and dew point charts no longer disappear on a day of frost; both platforms take the charts, titles and thresholds from the shared `WeatherDisplay`, which also gives ios its missing snowfall title
+- the felt temperature chart draws the user's heat warning limit on both platforms, only while it lies in the chart's range; the fixed macos lines at 35, 40, 20 and 70 are gone
+- poll charts show every party above zero on both platforms, with a grey 5 % line on both
+- macos notify tab: family explanations, the rule basis as a footnote, the red wrong-side hint and restore defaults, shared with ios through `WarningFamily.explanation` and `WarningPreferences.isOutOfOrder`
+- macos settings > general has a location section with the access state and a system settings button, sharing its texts with the ios location card through `LocationAccess`
+- ios has the refresh interval pickers macos has, through the shared `RefreshRatePicker`
+- `ConditionalSubscription` registers a source again when its interval changes; weather and forecasts use it without a switch. before, the macos interval pickers took effect only after a relaunch
+- rationale: the user asked to restore feature parity after a review of both apps, and chose the heat limit line, the grey poll line and showing every party
+- validation: strict lint passes, 262 pointofinteresttests and 313 iostests pass, both unsigned app builds succeed; the packages and build scripts are unchanged and were not rerun
+- version bump: 7.2.0 to 7.3.0 (MINOR - new settings on both platforms and the heat limit line)
+
 ### 2026-12-13 (v7.2.0, swift-format line length 187, 14:42)
 
 - `.swift-format` allows 187 characters per line instead of 147; the rest of the file is only reindented, with no rule changes
