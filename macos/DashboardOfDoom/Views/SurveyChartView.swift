@@ -109,8 +109,7 @@ struct SurveyChartView: View {
                             y: .value("Value", 5.0)
                         )
                         .interpolationMethod(.catmullRom)
-                        //                        .foregroundStyle(Color.treshold)
-                        .foregroundStyle(Color.red.opacity(0.67))
+                        .foregroundStyle(Color.treshold)
                         .lineStyle(StrokeStyle(lineWidth: 1))
                     }
                     AreaMark(

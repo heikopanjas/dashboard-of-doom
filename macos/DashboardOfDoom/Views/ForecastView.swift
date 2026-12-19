@@ -39,9 +39,7 @@ struct ForecastView: View {
                 .font(.footnote)
                 #endif
 
-                let selectors = ProcessSelector.Forecast.allCases.filter {
-                    self.presenter.isAvailable(selector: .forecast($0), treshold: self.computeThreshold(selector: $0))
-                }
+                let selectors = WeatherDisplay.selectors(in: self.presenter.readings.first)
 
                 ScrollView {
                     LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 16) {
@@ -58,13 +56,5 @@ struct ForecastView: View {
                 }
             }
         }
-
-    }
-
-    func computeThreshold(selector: ProcessSelector.Forecast) -> Double {
-        if selector == .temperature || selector == .apparentTemperature || selector == .dewPoint {
-            return -33.0
-        }
-        return 0.0
     }
 }

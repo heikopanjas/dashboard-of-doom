@@ -42,14 +42,12 @@ struct ForecastView: View {
                 .font(.footnote)
                 #endif
 
-                ForEach(ProcessSelector.Forecast.allCases, id: \.self) { selector in
-                    if self.presenter.isAvailable(selector: .forecast(selector)) {
-                        VStack {
-                            ForecastChartView(selector: .forecast(selector))
-                        }
-                        .padding(.vertical, 5)
-                        .frame(height: self.chartHeight)
+                ForEach(WeatherDisplay.selectors(in: self.presenter.readings.first), id: \.self) { selector in
+                    VStack {
+                        ForecastChartView(selector: .forecast(selector))
                     }
+                    .padding(.vertical, 5)
+                    .frame(height: self.chartHeight)
                 }
                 // WeatherKit requires the Apple Weather mark and its legal link wherever its data is shown.
                 WeatherAttributionView()

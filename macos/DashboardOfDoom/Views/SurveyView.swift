@@ -39,9 +39,9 @@ struct SurveyView: View {
                 .font(.footnote)
                 #endif
 
-                let selectors = ProcessSelector.Survey.allCases.filter {
-                    self.presenter.isAvailable(selector: .survey($0), treshold: 5.0)
-                }
+                // Every party with a poll above zero, as on iOS: a party under the 5 % hurdle is still worth a chart, and the line shows
+                // how far it has to go.
+                let selectors = ProcessSelector.Survey.allCases.filter { self.presenter.isAvailable(selector: .survey($0)) }
 
                 ScrollView {
                     LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 16) {

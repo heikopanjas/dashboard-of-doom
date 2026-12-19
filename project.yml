@@ -247,6 +247,7 @@ targets:
       - Views/DashboardPopoverSize.swift
       - Views/MapProjection.swift
       - Presenters/ForecastDisplay.swift
+      - Presenters/WeatherDisplay.swift
       - Controllers/SeriesEstimate.swift
       - Presenters/SimulationSelection.swift
       - Presenters/SimulationPresenter.swift
